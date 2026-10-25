@@ -82,7 +82,8 @@ outcome test of \code{\link[=synth]{synth()}} on the same regression, with a pro
 showing the step being run and the number of simulated regressions done.
 The data, clusters and SCPC spatial weights are prepared once and shared by
 both tests, and the results are the same as those of separate calls to
-\code{\link[=placebo]{placebo()}} and \code{\link[=synth]{synth()}}.
+\code{\link[=placebo]{placebo()}} and \code{\link[=synth]{synth()}}. As in \code{\link[=placebo]{placebo()}}, a binary (0/1) treatment
+gets binary placebos, with a message saying so.
 }
 \details{
 See \code{\link[=placebo]{placebo()}} for the inference methods.

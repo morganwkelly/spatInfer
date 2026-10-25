@@ -67,7 +67,9 @@ weighted least squares. The two agree for unweighted regressions.}
 \value{
 A list containing \code{Results} which summarizes the placebo values and
 \code{Spatial_Params} giving the Moran test value and the range and structure
-used to generate the placebos. \code{Results} has an HC row, then BCH and IM rows
+used to generate the placebos. For a binary treatment \code{R2} in \code{Spatial_Params} is
+McFadden's pseudo R2 of the logit regression of the treatment on the principal
+components. \code{Results} has an HC row, then BCH and IM rows
 for 3 up to \code{max_clus} clusters, then (when \code{avc} is given) an SCPC row for
 each value of \code{avc}, which \code{Clusters} holds. For BCH and IM choose the number of clusters where the
 proportion of placebo regressions significant at 5\% is in the region of
@@ -86,6 +88,13 @@ with the same correlation structure as the residuals from that regression.
 For HC inference, for each number of clusters with BCH and IM, and for each
 value of \code{avc} with SCPC, it gives the regression and placebo significance
 levels.
+
+When the treatment is binary, taking only the values 0 and 1, \code{placebo()}
+says so with a message and makes binary placebos instead. The spatial trend
+of the treatment is then estimated by a logit regression on the principal
+components, spatial noise with the same correlation structure as the
+residuals from that regression is added to its linear predictor, and each
+placebo is 1 where the implied probability exceeds 0.5 and 0 otherwise.
 }
 \details{
 BCH uses clustered standard errors. In IM inference the treatment
@@ -115,6 +124,12 @@ SCPC inference uses X and Y as longitude and
 latitude, so distances are great-circle distances. Larger values of \code{avc}
 allow for stronger spatial correlation and give wider confidence intervals.
 A simulation where SCPC cannot be computed is left out, with a warning.
+
+For a binary treatment the residuals whose spatial correlation is matched
+are the working residuals of the logit regression, on the scale of its
+linear predictor. A placebo that does not vary, being all 0 or all 1, cannot
+be estimated, so the placebo test is only informative when the treatment is
+not too close to all 0 or all 1.
 }
 \examples{
 library(spatInfer)
@@ -131,5 +146,9 @@ Parallel=FALSE,
 max_clus = 7,
 avc=c(0.02,0.04,0.06)
 )
+placebo_table(plbo)
+# A binary treatment: placebo() makes binary placebos.
+data(iyer_raj)
+plbo=placebo(irr_g~britdum+alt,iyer_raj,splines=4,pc_num=8,nSim=100,Parallel=FALSE)
 placebo_table(plbo)
 }

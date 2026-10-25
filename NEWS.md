@@ -2,6 +2,16 @@
 
 ## New features
 
+* `placebo()` makes binary placebos when the treatment is binary (0/1), and
+  says so with a message. The trend of the treatment is fitted by a logit
+  regression on the principal components, noise is added to its linear
+  predictor, and each placebo is 1 where the implied probability exceeds 0.5.
+  `R2` in `Spatial_Params` is then McFadden's pseudo R2. `placebo_synth()`
+  does the same.
+
+* New dataset `iyer_raj`: irrigation and direct British rule in 271 Indian
+  districts, from Iyer (2010).
+
 * `basis_regression()` is renamed `bch_regression()`, and `iv_regression()`
   is renamed `iv_bch_regression()`, to match `im_regression()`,
   `scpc_regression()`, `iv_im_regression()` and `iv_scpc_regression()`. The

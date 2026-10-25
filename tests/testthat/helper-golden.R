@@ -51,6 +51,16 @@ run_iv <- function(fun, ..., data = iv_fixture_data()) {
   quietly(do.call(fun, args))
 }
 
+# Binary treatment fixture: deterministic 136-row subset of iyer_raj.
+binary_fixture_data <- function() spatInfer::iyer_raj[seq(1, 271, by = 2), ]
+
+binary_fixture_fm <- irr_g ~ britdum + alt
+
+run_binary <- function(fun, ..., data = binary_fixture_data()) {
+  args <- utils::modifyList(c(list(fm = binary_fixture_fm, df = data), fixture_args), list(...))
+  quietly(do.call(fun, args))
+}
+
 summarise_basis <- function(ob) {
   list(
     title = ob$patches$annotation$title,
@@ -94,6 +104,7 @@ golden_cases <- list(
   # combined into placebo() and synth(); their rows matched the earlier separate versions exactly.
   placebo = function() run_sim(placebo, Parallel = FALSE, avc = fixture_avc),
   synth = function() run_sim(synth, Parallel = FALSE, avc = fixture_avc),
+  placebo_binary = function() run_binary(placebo, Parallel = FALSE, avc = fixture_avc),
   # The weighted cases were recorded when weighted conditional SCPC rescaled the regressors by the
   # square root of the weights, now the option scpc_weighting = "sqrt", which they check.
   placebo_weighted = function() {

@@ -124,10 +124,11 @@ return(pc)
 #############search for mle ests of matern params and generate simulated noise with these parameters.
 #############For large datasets use exact_cholesky=FALSE which uses BRISC.
 #############seeds are the seeds of the exact and BRISC simulations. trend=FALSE returns the noise
-#############without the fitted values of lm_res added.
+#############without the fitted values of lm_res added. binary=TRUE, for a logit lm_res, adds the noise
+#############to the linear predictor and sets each placebo to 1 where the implied probability exceeds 0.5.
 has_brisc=function() requireNamespace("BRISC",quietly=TRUE)
 
-Noise_Sim=function(df,lm_res,nSim,exact_cholesky,Parallel,seeds=c(1234,123),trend=TRUE){
+Noise_Sim=function(df,lm_res,nSim,exact_cholesky,Parallel,seeds=c(1234,123),trend=TRUE,binary=FALSE){
   if(!exact_cholesky&&!has_brisc())
     stop("exact_cholesky = FALSE needs the BRISC package. Install it with install.packages(\"BRISC\").",
          call.=FALSE)
@@ -202,7 +203,11 @@ Noise_Sim=function(df,lm_res,nSim,exact_cholesky,Parallel,seeds=c(1234,123),tren
     Sim=Sim$output.data
     }
   Sim=sd(Residuals)*Sim
-  if(trend) Sim=lm_res$fitted+Sim         #Adding trend leaves results unchanged: resids orthogonal to spatial basis.
+  if(binary){
+    Sim=predict(lm_res)+Sim               #logit trend plus noise on the scale of the linear predictor
+    Sim=1/(1+exp(-Sim))
+    Sim=ifelse(Sim>0.5,1,0)
+  }else if(trend) Sim=lm_res$fitted+Sim         #Adding trend leaves results unchanged: resids orthogonal to spatial basis.
   return(list(Sim=Sim,matern_params=matern_params))
 }
 

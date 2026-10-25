@@ -16,6 +16,10 @@ test_that("placebo() and synth() results are unchanged", {
   expect_golden("synth")
 })
 
+test_that("placebo() results for a binary treatment are unchanged", {
+  expect_golden("placebo_binary")
+})
+
 test_that("weighted simulation results are unchanged", {
   expect_golden("placebo_weighted")
   expect_golden("synth_weighted")

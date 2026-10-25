@@ -12,6 +12,13 @@
 #'  value of `avc` with SCPC, it gives the regression and placebo significance
 #'  levels.
 #'
+#'  When the treatment is binary, taking only the values 0 and 1, `placebo()`
+#'  says so with a message and makes binary placebos instead. The spatial trend
+#'  of the treatment is then estimated by a logit regression on the principal
+#'  components, spatial noise with the same correlation structure as the
+#'  residuals from that regression is added to its linear predictor, and each
+#'  placebo is 1 where the implied probability exceeds 0.5 and 0 otherwise.
+#'
 #'@import stats
 #'
 #'@param fm  The equation formula. The variable of interest should be the first
@@ -74,9 +81,17 @@
 #'  allow for stronger spatial correlation and give wider confidence intervals.
 #'  A simulation where SCPC cannot be computed is left out, with a warning.
 #'
+#'  For a binary treatment the residuals whose spatial correlation is matched
+#'  are the working residuals of the logit regression, on the scale of its
+#'  linear predictor. A placebo that does not vary, being all 0 or all 1, cannot
+#'  be estimated, so the placebo test is only informative when the treatment is
+#'  not too close to all 0 or all 1.
+#'
 #'@return  A list containing `Results` which summarizes the placebo values and
 #'  `Spatial_Params` giving the Moran test value and the range and structure
-#'  used to generate the placebos. `Results` has an HC row, then BCH and IM rows
+#'  used to generate the placebos. For a binary treatment `R2` in `Spatial_Params` is
+#'  McFadden's pseudo R2 of the logit regression of the treatment on the principal
+#'  components. `Results` has an HC row, then BCH and IM rows
 #'  for 3 up to `max_clus` clusters, then (when `avc` is given) an SCPC row for
 #'  each value of `avc`, which `Clusters` holds. For BCH and IM choose the number of clusters where the
 #'  proportion of placebo regressions significant at 5% is in the region of
@@ -101,6 +116,10 @@
 #' avc=c(0.02,0.04,0.06)
 #' )
 #' placebo_table(plbo)
+#' # A binary treatment: placebo() makes binary placebos.
+#' data(iyer_raj)
+#' plbo=placebo(irr_g~britdum+alt,iyer_raj,splines=4,pc_num=8,nSim=100,Parallel=FALSE)
+#' placebo_table(plbo)
 
 
 placebo=function(fm,df,splines,pc_num,
@@ -110,12 +129,25 @@ placebo=function(fm,df,splines,pc_num,
 #
   withr::local_preserve_seed()  #fixed simulation seeds do not change the user's random numbers
   inp=sim_inputs(fm,df,splines,pc_num,weights,max_clus,k_medoids,avc,scpc_weighting)
-  return(placebo_run(inp,nSim,Parallel,exact_cholesky))
+  return(placebo_run(inp,nSim,Parallel,exact_cholesky,binary=binary_treatment(inp)))
+}
+
+######A binary treatment takes both the values 0 and 1, and no others.
+is_binary=function(x) all(x %in% c(0,1)) && length(unique(x))==2
+
+######Whether the treatment in the inputs from sim_inputs() is binary, telling the user when it is.
+binary_treatment=function(inp){
+  binary=is_binary(inp$df$explan_var)
+  if(binary)
+    message("The treatment takes only the values 0 and 1, so the placebo test uses binary placebos from a ",
+            "logit regression of the treatment on the principal components.")
+  return(binary)
 }
 
 ######Placebo test on the inputs from sim_inputs(). progress is a progress bar from
-######sim_progress(), or NULL for none.
-placebo_run=function(inp,nSim,Parallel,exact_cholesky,progress=NULL){
+######sim_progress(), or NULL for none. binary=TRUE, for a binary treatment, fits the trend of a
+######binary treatment by logit and makes the placebos binary.
+placebo_run=function(inp,nSim,Parallel,exact_cholesky,progress=NULL,binary=FALSE){
 df=inp$df
 pc=inp$pc
 
@@ -128,20 +160,22 @@ eq_sim=eqs$eq_sim
 rm(eqs)
 
 # Regress explanatory variable on spatial basis to get trend of placebo and residuals.
-lm_res=lm(as.formula(paste("explan_var",paste(names(pc),collapse="+"),sep="~")),
-          data=df)
+# A binary treatment is regressed by logit.
+fm_res=as.formula(paste("explan_var",paste(names(pc),collapse="+"),sep="~"))
+lm_res=if(binary) glm(fm_res,data=df,family="binomial") else lm(fm_res,data=df)
 
 rm(pc)
 
 # Get spatial correlation pattern of residuals and generate placebo noise with the same structure.
 progress_status(progress,"Placebo: fitting spatial noise")
-noise_sim=Noise_Sim(df,lm_res,nSim,exact_cholesky,Parallel)
+noise_sim=Noise_Sim(df,lm_res,nSim,exact_cholesky,Parallel,binary=binary)
 #Collect Output
 
 #Moran test using 5 nearest neighbours
 Moran=moran(eq_est,df)
 
-Spatial_Params=data.frame(Moran,R2=summary(lm_res)$r.squared,   #explanatory power of principal components for x
+R2=if(binary) 1-lm_res$deviance/lm_res$null.deviance else summary(lm_res)$r.squared   #McFadden R2 for logit
+Spatial_Params=data.frame(Moran,R2,   #explanatory power of principal components for x
                           Effective_Range=noise_sim$matern_params$Effective_Range,   #fraction of 95th perc distance bw coords
                           Structure=noise_sim$matern_params$Structure)
 Spatial_Params=round(Spatial_Params,3)

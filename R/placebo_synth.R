@@ -6,7 +6,8 @@
 #' showing the step being run and the number of simulated regressions done.
 #' The data, clusters and SCPC spatial weights are prepared once and shared by
 #' both tests, and the results are the same as those of separate calls to
-#' [placebo()] and [synth()].
+#' [placebo()] and [synth()]. As in [placebo()], a binary (0/1) treatment
+#' gets binary placebos, with a message saying so.
 #'
 #' @inheritParams placebo
 #' @inheritParams synth
@@ -46,7 +47,7 @@ placebo_synth=function(fm,df,splines,pc_num,
   inp=sim_inputs(fm,df,splines,pc_num,weights,max_clus,k_medoids,avc,scpc_weighting)
   pb=if(isTRUE(progress)) sim_progress(2*nSim) else NULL
   obj=list(
-    Placebo=placebo_run(inp,nSim,Parallel,exact_cholesky,pb),
+    Placebo=placebo_run(inp,nSim,Parallel,exact_cholesky,pb,binary=binary_treatment(inp)),
     Synth=synth_run(inp,nSim,Parallel,exact_cholesky,xy_interaction,pb)
   )
   return(obj)
